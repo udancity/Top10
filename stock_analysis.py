@@ -15,7 +15,7 @@ logger = logging.getLogger('StockAnalysis')
 logging.getLogger('yfinance').setLevel(logging.CRITICAL)
 
 LINE_TOKEN = os.environ.get('LINE_CHANNEL_ACCESS_TOKEN')
-LINE_USER_ID = os.environ.get('LINE_USER_ID')
+LINE_GROUP_ID = os.environ.get('LINE_GROUP_ID')
 
 # 2. 工具函數區 (必須放在 main 之前)
 def get_yahoo_rank_list(rank_type="down"):
@@ -75,7 +75,7 @@ def analyze_stock(ticker_num, stock_name):
     return None
 
 def send_line_push(df_up, df_down):
-    if not LINE_TOKEN or not LINE_USER_ID: return
+    if not LINE_TOKEN or not LINE_GROUP_ID: return
     now_str = datetime.now().strftime('%Y-%m-%d %H:%M')
     msg = f"📊 台股雙向掃描 ({now_str})\n" + "─" * 15 + "\n"
     msg += "📈 漲幅 Top 10\n"
@@ -84,10 +84,9 @@ def send_line_push(df_up, df_down):
     msg += "\n📉 跌幅 Top 10\n"
     for _, r in df_down.sort_values("漲跌幅%", ascending=True).head(10).iterrows():
         msg += f"• {r['代號']} {r['股名']} | {r['漲跌幅%']:+.1f}% | {r['現價']}\n"
-    url = "https://api.line.me/v2/bot/message/multicast"
+    url = "https://api.line.me/v2/bot/message/push"
     headers = {"Authorization": f"Bearer {LINE_TOKEN}", "Content-Type": "application/json"}
-    user_ids = LINE_USER_ID.split(',')
-    payload = {"to": [u.strip() for u in user_ids], "messages": [{"type": "text", "text": msg}]}
+    payload = {"to": LINE_GROUP_ID, "messages": [{"type": "text", "text": msg}]}
     requests.post(url, headers=headers, json=payload)
 
 # 3. HTML 生成函數
